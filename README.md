@@ -67,7 +67,7 @@ Usage:  hms -A -h hostname [ -i ip ] [ -d description ] [ -m mac ] [ -x ]
         hms -C -c cname -h hostname
         hms -D { -h hostname | -i ip | -c cname }
         hms -F
-        hms -L [ {-h hostname | -i ip} ]
+        hms -L [ {-h hostname | -i ip} ] [ -s ]
         hms -M -h hostname [ -d description ] [ -m mac ] [ {-x|-X} ]
         hms -P
         hms -R { -h hostname | -c cname } -n newname

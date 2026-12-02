@@ -4,7 +4,7 @@ import getopt, sys, configparser, os, subprocess
 import re, mysql.connector
 from datetime import datetime
 
-VERSION = "1.2.1-20260106"
+VERSION = "1.3.0-20261202"
 CONFIG = "/etc/hms.ini"
 FIXED = "/etc/hms.fixed"
 
@@ -63,7 +63,7 @@ Usage:  hms -A -h hostname [ -i ip ] [ -d description ] [ -m mac ] [ -x ]
         hms -C -c cname -h hostname
         hms -D { -h hostname | -i ip | -c cname }
         hms -F
-        hms -L [ {-h hostname | -i ip} ]
+        hms -L [ {-h hostname | -i ip} ] [ -s ]
         hms -M -h hostname [ -d description ] [ -m mac ] [ {-x|-X} ]
         hms -P
         hms -R { -h hostname | -c cname } -n newname
@@ -290,7 +290,7 @@ def do_delete(cnx, ip, host):
     perform_update(cnx, query)
 
 
-def do_list(cnx, ip, host):
+def do_list(cnx, ip, host, shell):
     if ip is not None and host is not None:
         print('Must specify either ip or host - not both.')
         sys.exit(4)
@@ -313,15 +313,22 @@ def do_list(cnx, ip, host):
                     t = ip if ip is not None else host
                     print('No entry found with %s' % t)
             else:
-                print('Host ', row[0])
-                print('IP   ', row[1])
+                host = row[0]
+                ip = row[1]
+                desc = row[3]
+                dhcp = row[4]
                 if row[2] is not None:
                     formatted_mac = ":".join([row[2][i:i + 2] for i in range(0, 12, 2)])
                 else:
-                    formatted_mac = "NO MAC PROVIDED"
-                print('MAC  ', formatted_mac)
-                print('Desc ', row[3])
-                print('DHCP ', row[4], '\n')
+                    formatted_mac = ""
+                if shell:
+                    print(f"{host}:{ip}:{formatted_mac}:{desc}:{dhcp}")
+                else:
+                    print('Host ', host)
+                    print('IP   ', ip)
+                    print('MAC  ', formatted_mac)
+                    print('Desc ', desc)
+                    print('DHCP ', dhcp, '\n')
     except mysql.connector.Error as err:
         print('MySQL error: {}'.format(err))
         bail()
@@ -542,7 +549,7 @@ def main():
     # try to get options
     opts=''  # remove opts not assigned warning!
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'ACMDLFPRVc:i:h:n:m:d:xX')
+        opts, args = getopt.getopt(sys.argv[1:], 'ACMDLFPRVc:i:h:n:m:d:xXs')
     except getopt.GetoptError as err:
         # print help information and exit:
         #print(err, '\n')  # will print something like 'option -a not recognized'
@@ -554,6 +561,7 @@ def main():
     mac = None
     desc = None
     cname = None
+    shell = None
     dhcp = 'N'
     modeset = "ACMDLFPRV"
     mode = ""
@@ -579,6 +587,8 @@ def main():
             if not ipvalid.match(ip):
                 usage(ip + ' is not a valid IPv4 address')
         # FIXME
+        elif opt == 's':
+            shell = True
         elif opt == 'c':
             cname = a
             if not fqdnvalid.match(cname):
@@ -633,7 +643,7 @@ def main():
     elif mode == 'D':
         do_delete(cnx, ip, host)
     elif mode == 'L':
-        do_list(cnx, ip, host)
+        do_list(cnx, ip, host, shell)
     elif mode == 'F':
         do_freelist(cnx)
     # FIXME
